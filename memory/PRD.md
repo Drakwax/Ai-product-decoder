@@ -46,3 +46,12 @@ Create a program that shows AI generated content and softwares, showing programs
 - User authentication
 - Content sharing/collaboration
 - Batch operations
+
+## Update: AI Decoder Feature (April 15, 2026)
+- Added AI Decoder tab in sidebar navigation
+- Decoder page: content list (left) + decode output panel (right)
+- Decode button in Content Viewer modal for inline decoding
+- Backend POST /api/decode analyzes binary structure, extracts signatures, embedded strings, hex headers
+- GPT-5.2 produces forensic decode report with: FILE IDENTITY, AI ORIGIN, HIDDEN DATA, EMBEDDED PROGRAMS, METADATA SIGNATURES, ANOMALIES, DECODED SECRETS
+- Supports both gallery content decoding and direct file upload decoding
+- Decode results saved to gallery as text content
