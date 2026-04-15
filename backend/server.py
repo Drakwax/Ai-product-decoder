@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional
 from datetime import datetime, timezone
 from emergentintegrations.llm.openai import LlmChat, UserMessage
+from emergentintegrations.llm.openai.image_generation import OpenAIImageGeneration
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -150,28 +151,25 @@ async def generate_image(req: ImageGenRequest):
     if not EMERGENT_KEY:
         raise HTTPException(status_code=500, detail="AI key not configured")
     try:
-        session_id = str(uuid.uuid4())
-        chat = LlmChat(
-            api_key=EMERGENT_KEY,
-            session_id=session_id,
-            system_message="You are an image generation assistant. Generate images based on user descriptions."
+        img_gen = OpenAIImageGeneration(api_key=EMERGENT_KEY)
+        image_bytes_list = await img_gen.generate_images(
+            prompt=req.prompt,
+            model="gpt-image-1",
+            number_of_images=1,
+            quality="low"
         )
-        chat = chat.with_model("openai", "gpt-image-1")
-
-        msg = UserMessage(text=req.prompt)
-        text_response, images = await chat.send_message_multimodal_response(msg)
 
         saved_items = []
-        for i, img in enumerate(images):
-            img_data = img.get("data", "")
+        for i, img_bytes in enumerate(image_bytes_list):
+            img_b64 = base64.b64encode(img_bytes).decode()
             item = ContentItem(
                 name=f"AI Image: {req.prompt[:50]}",
                 content_type="image",
-                mime_type=img.get("mime_type", "image/png"),
+                mime_type="image/png",
                 source="ai-generated",
                 prompt=req.prompt,
-                data=img_data,
-                file_size=len(base64.b64decode(img_data)) if img_data else 0,
+                data=img_b64,
+                file_size=len(img_bytes),
                 tags=["ai-generated", "image"]
             )
             doc = item.model_dump()
@@ -187,11 +185,11 @@ async def generate_image(req: ImageGenRequest):
                 "created_at": doc["created_at"],
                 "file_size": doc["file_size"],
                 "tags": doc["tags"],
-                "data": doc.get("data", "")
+                "data": img_b64
             })
 
         return {
-            "message": text_response or "Image generated successfully",
+            "message": "Image generated successfully",
             "items": saved_items
         }
     except Exception as e:
