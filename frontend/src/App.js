@@ -5,6 +5,7 @@ import Sidebar from "@/components/Sidebar";
 import Gallery from "@/pages/Gallery";
 import Generate from "@/pages/Generate";
 import Research from "@/pages/Research";
+import Decoder from "@/pages/Decoder";
 import { useState } from "react";
 
 function App() {
@@ -15,6 +16,7 @@ function App() {
       case "gallery": return <Gallery />;
       case "generate": return <Generate />;
       case "research": return <Research />;
+      case "decoder": return <Decoder />;
       default: return <Gallery />;
     }
   };

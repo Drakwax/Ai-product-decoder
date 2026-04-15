@@ -54,6 +54,12 @@ class ResearchRequest(BaseModel):
 class SearchRequest(BaseModel):
     query: str
 
+class DecodeRequest(BaseModel):
+    content_id: Optional[str] = None
+    raw_data: Optional[str] = None  # base64 data for direct decode
+    content_type: Optional[str] = None
+    filename: Optional[str] = None
+
 
 # --- Content CRUD ---
 @api_router.get("/content")
@@ -272,6 +278,148 @@ async def search_ai_tools(query: str = Query(...)):
 @api_router.get("/")
 async def root():
     return {"message": "AI Content Platform API"}
+
+
+# --- AI Decoder ---
+@api_router.post("/decode")
+async def decode_content(req: DecodeRequest):
+    if not EMERGENT_KEY:
+        raise HTTPException(status_code=500, detail="AI key not configured")
+
+    raw_b64 = None
+    content_type = req.content_type or "unknown"
+    filename = req.filename or "unknown"
+    file_size = 0
+
+    if req.content_id:
+        item = await db.content_items.find_one({"id": req.content_id}, {"_id": 0})
+        if not item:
+            raise HTTPException(status_code=404, detail="Content not found")
+        raw_b64 = item.get("data", "")
+        content_type = item.get("content_type", "unknown")
+        filename = item.get("name", "unknown")
+        file_size = item.get("file_size", 0)
+    elif req.raw_data:
+        raw_b64 = req.raw_data
+        try:
+            file_size = len(base64.b64decode(raw_b64))
+        except Exception:
+            file_size = len(raw_b64)
+
+    if not raw_b64:
+        raise HTTPException(status_code=400, detail="No content to decode")
+
+    # Analyze the binary structure
+    try:
+        raw_bytes = base64.b64decode(raw_b64)
+    except Exception:
+        raw_bytes = b""
+
+    # Extract header bytes signature
+    header_hex = raw_bytes[:64].hex() if len(raw_bytes) >= 64 else raw_bytes.hex()
+    tail_hex = raw_bytes[-32:].hex() if len(raw_bytes) >= 32 else ""
+
+    # Check for known signatures
+    signatures = []
+    if raw_bytes[:4] == b'\x89PNG':
+        signatures.append("PNG image header detected")
+    elif raw_bytes[:3] == b'\xff\xd8\xff':
+        signatures.append("JPEG image header detected")
+    elif raw_bytes[:4] == b'RIFF':
+        signatures.append("RIFF container (WAV/AVI)")
+    elif raw_bytes[:4] == b'\x00\x00\x00\x18' or raw_bytes[:4] == b'\x00\x00\x00\x1c':
+        signatures.append("MP4/MOV container detected")
+    elif raw_bytes[:3] == b'ID3':
+        signatures.append("MP3 with ID3 tag detected")
+    elif raw_bytes[:2] == b'PK':
+        signatures.append("ZIP/DOCX/XLSX archive detected")
+    elif raw_bytes[:4] == b'%PDF':
+        signatures.append("PDF document detected")
+
+    # Check for embedded strings
+    embedded_strings = []
+    try:
+        text_scan = raw_bytes.decode('ascii', errors='ignore')
+        import re
+        urls = re.findall(r'https?://[^\s<>"\']+', text_scan)
+        if urls:
+            embedded_strings.extend([f"URL: {u[:100]}" for u in urls[:5]])
+        emails = re.findall(r'[\w.+-]+@[\w-]+\.[\w.]+', text_scan)
+        if emails:
+            embedded_strings.extend([f"Email: {e}" for e in emails[:3]])
+        # Check for software identifiers
+        sw_patterns = re.findall(r'(?:Adobe|Photoshop|GIMP|Stable Diffusion|DALL-E|Midjourney|ComfyUI|ffmpeg|OpenAI|GPT|Sora|AIVA|Mubert)[^\x00]*', text_scan)
+        if sw_patterns:
+            embedded_strings.extend([f"Software: {s[:80]}" for s in sw_patterns[:5]])
+    except Exception:
+        pass
+
+    # Use GPT-5.2 to do deep analysis
+    try:
+        session_id = str(uuid.uuid4())
+        chat = LlmChat(
+            api_key=EMERGENT_KEY,
+            session_id=session_id,
+            system_message="""You are an AI content forensics decoder. You analyze AI-generated files to reveal hidden data, embedded programs, metadata signatures, steganographic patterns, and concealed information inside AI-generated content.
+
+When given file analysis data, produce a structured decode report with these sections:
+1. FILE IDENTITY - What the file truly is, format details
+2. AI ORIGIN - Which AI model/program likely created this content, confidence level
+3. HIDDEN DATA - Any embedded metadata, hidden strings, steganographic patterns found
+4. EMBEDDED PROGRAMS - Any executable code, scripts, or program references hidden in the file
+5. METADATA SIGNATURES - Creator software, timestamps, generation parameters found
+6. ANOMALIES - Unusual byte patterns, suspicious sections, potential payloads
+7. DECODED SECRETS - Summary of all hidden/decoded information
+
+Be specific, technical, and thorough. Use hex references. If you find nothing hidden, explain what you checked."""
+        )
+        chat = chat.with_model("openai", "gpt-5.2")
+
+        analysis_prompt = f"""Decode and analyze this AI-generated file:
+
+FILE: {filename}
+TYPE: {content_type}
+SIZE: {file_size} bytes
+HEADER (hex): {header_hex[:128]}
+TAIL (hex): {tail_hex[:64]}
+SIGNATURES: {'; '.join(signatures) if signatures else 'None detected'}
+EMBEDDED STRINGS: {'; '.join(embedded_strings) if embedded_strings else 'None found'}
+
+Perform deep forensic analysis. Identify the AI program that created this, any hidden data or programs embedded within, and decode all concealed information."""
+
+        msg = UserMessage(text=analysis_prompt)
+        decode_text = await chat.send_message(msg)
+
+        # Save decode result
+        decode_item = ContentItem(
+            name=f"Decode: {filename[:40]}",
+            content_type="text",
+            mime_type="text/plain",
+            source="decoded",
+            prompt=f"Decoded from: {filename}",
+            data=base64.b64encode(decode_text.encode()).decode(),
+            file_size=len(decode_text.encode()),
+            tags=["decoded", "forensics", content_type]
+        )
+        doc = decode_item.model_dump()
+        await db.content_items.insert_one(doc)
+        doc.pop("_id", None)
+
+        return {
+            "decode_report": decode_text,
+            "item_id": doc["id"],
+            "signatures": signatures,
+            "embedded_strings": embedded_strings,
+            "file_info": {
+                "name": filename,
+                "type": content_type,
+                "size": file_size,
+                "header_hex": header_hex[:64]
+            }
+        }
+    except Exception as e:
+        logger.error(f"Decode error: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 
 app.include_router(api_router)

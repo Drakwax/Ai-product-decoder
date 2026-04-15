@@ -1,4 +1,4 @@
-import { X, DownloadSimple, Trash, Tag } from "@phosphor-icons/react";
+import { X, DownloadSimple, Trash, Tag, ShieldCheck, CircleNotch } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { useState, useRef, useEffect } from "react";
 
@@ -7,6 +7,8 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 export default function ContentViewer({ item, onClose, onDelete }) {
   const [fullData, setFullData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [decoding, setDecoding] = useState(false);
+  const [decodeResult, setDecodeResult] = useState(null);
   const audioRef = useRef(null);
   const videoRef = useRef(null);
 
@@ -36,6 +38,26 @@ export default function ContentViewer({ item, onClose, onDelete }) {
       onClose();
     } catch (e) {
       console.error("Delete error:", e);
+    }
+  };
+
+  const handleDecode = async () => {
+    setDecoding(true);
+    setDecodeResult(null);
+    try {
+      const res = await fetch(`${API}/decode`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content_id: item.id }),
+      });
+      if (!res.ok) throw new Error("Decode failed");
+      const data = await res.json();
+      setDecodeResult(data);
+    } catch (e) {
+      console.error("Decode error:", e);
+      setDecodeResult({ decode_report: "Decode failed: " + e.message });
+    } finally {
+      setDecoding(false);
     }
   };
 
@@ -74,6 +96,23 @@ export default function ContentViewer({ item, onClose, onDelete }) {
             </div>
           </div>
           <div className="flex items-center gap-2 ml-4">
+            <Button
+              data-testid="viewer-decode-btn"
+              variant="outline"
+              size="sm"
+              onClick={handleDecode}
+              disabled={decoding}
+              className="h-8 px-3 bg-transparent border-emerald-800/50 text-emerald-400 hover:bg-emerald-900/20 rounded-sm"
+            >
+              {decoding ? (
+                <CircleNotch size={14} className="animate-spin" />
+              ) : (
+                <>
+                  <ShieldCheck size={14} className="mr-1" />
+                  Decode
+                </>
+              )}
+            </Button>
             <Button
               data-testid="viewer-download-btn"
               variant="outline"
@@ -181,6 +220,50 @@ export default function ContentViewer({ item, onClose, onDelete }) {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Decode Result */}
+        {(decoding || decodeResult) && (
+          <div className="border-t border-emerald-800/30 bg-[#050505]">
+            <div className="p-3 border-b border-zinc-800 flex items-center gap-2">
+              <ShieldCheck size={14} weight="bold" className="text-emerald-400" />
+              <span
+                className="text-[10px] uppercase tracking-[0.2em] font-medium text-emerald-400"
+                style={{ fontFamily: "'JetBrains Mono', monospace" }}
+              >
+                Decode Report
+              </span>
+            </div>
+            <div className="p-4 max-h-[200px] overflow-auto">
+              {decoding ? (
+                <div className="flex items-center gap-2 text-xs text-zinc-500">
+                  <CircleNotch size={14} className="animate-spin text-emerald-400" />
+                  <span className="animate-pulse-glow" style={{ fontFamily: "'JetBrains Mono', monospace" }}>
+                    Decoding hidden data...
+                  </span>
+                </div>
+              ) : decodeResult ? (
+                <div className="space-y-2">
+                  {decodeResult.signatures && decodeResult.signatures.length > 0 && (
+                    <div className="flex gap-1.5 flex-wrap mb-2">
+                      {decodeResult.signatures.map((sig, i) => (
+                        <span key={i} className="text-[9px] px-2 py-0.5 bg-emerald-900/20 text-emerald-400 border border-emerald-800/50">
+                          {sig}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <pre
+                    data-testid="decode-result-text"
+                    className="text-xs text-zinc-300 whitespace-pre-wrap leading-relaxed"
+                    style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                  >
+                    {decodeResult.decode_report}
+                  </pre>
+                </div>
+              ) : null}
+            </div>
           </div>
         )}
       </div>

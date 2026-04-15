@@ -242,6 +242,97 @@ class AIContentPlatformTester:
         )
         return success
 
+    def test_decode_existing_content(self):
+        """Test decoding existing content"""
+        if not self.created_items:
+            print("⚠️  No items to test decode")
+            return False
+            
+        item_id = self.created_items[0]
+        success, response = self.run_test(
+            "Decode existing content",
+            "POST",
+            "decode",
+            200,
+            data={"content_id": item_id}
+        )
+        
+        if success:
+            # Verify response structure
+            required_fields = ['decode_report', 'signatures', 'embedded_strings', 'file_info']
+            for field in required_fields:
+                if field not in response:
+                    print(f"   ❌ Missing field: {field}")
+                    return False
+            print(f"   ✅ Decode response has all required fields")
+            print(f"   ✅ Decode report length: {len(response.get('decode_report', ''))}")
+            print(f"   ✅ Signatures found: {len(response.get('signatures', []))}")
+            print(f"   ✅ Embedded strings: {len(response.get('embedded_strings', []))}")
+            
+            # Save decode result item ID if present
+            if 'item_id' in response:
+                self.created_items.append(response['item_id'])
+                print(f"   ✅ Decode result saved with ID: {response['item_id']}")
+        
+        return success
+
+    def test_decode_raw_data(self):
+        """Test decoding raw uploaded data"""
+        # Create test data (simple text)
+        test_data = "This is a test file with some hidden data: secret123"
+        test_b64 = base64.b64encode(test_data.encode()).decode()
+        
+        success, response = self.run_test(
+            "Decode raw data",
+            "POST",
+            "decode",
+            200,
+            data={
+                "raw_data": test_b64,
+                "content_type": "text",
+                "filename": "test_decode.txt"
+            }
+        )
+        
+        if success:
+            # Verify response structure
+            required_fields = ['decode_report', 'signatures', 'embedded_strings', 'file_info']
+            for field in required_fields:
+                if field not in response:
+                    print(f"   ❌ Missing field: {field}")
+                    return False
+            print(f"   ✅ Raw decode response has all required fields")
+            print(f"   ✅ File info: {response.get('file_info', {})}")
+            
+            # Save decode result item ID if present
+            if 'item_id' in response:
+                self.created_items.append(response['item_id'])
+                print(f"   ✅ Raw decode result saved with ID: {response['item_id']}")
+        
+        return success
+
+    def test_decode_invalid_content(self):
+        """Test decoding with invalid content ID"""
+        success, response = self.run_test(
+            "Decode invalid content",
+            "POST",
+            "decode",
+            404,
+            data={"content_id": "invalid-id-12345"}
+        )
+        return success
+
+    def test_decode_no_data(self):
+        """Test decode with no content_id or raw_data"""
+        success, response = self.run_test(
+            "Decode with no data",
+            "POST",
+            "decode",
+            400,
+            data={}
+        )
+        return success
+
     def cleanup_remaining_items(self):
         """Clean up any remaining test items"""
         print(f"\n🧹 Cleaning up {len(self.created_items)} remaining items...")
@@ -273,6 +364,10 @@ def main():
         tester.test_ai_image_generation,
         tester.test_ai_research,
         tester.test_ai_search,
+        tester.test_decode_existing_content,
+        tester.test_decode_raw_data,
+        tester.test_decode_invalid_content,
+        tester.test_decode_no_data,
         tester.test_delete_content,
         tester.test_get_deleted_content,
     ]

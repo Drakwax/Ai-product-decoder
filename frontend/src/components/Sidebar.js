@@ -1,9 +1,10 @@
-import { Images, MagnifyingGlass, Robot, Upload, Lightning } from "@phosphor-icons/react";
+import { Images, MagnifyingGlass, Robot, Upload, Lightning, ShieldCheck } from "@phosphor-icons/react";
 
 const navItems = [
   { id: "gallery", label: "Gallery", icon: Images },
   { id: "generate", label: "Generate", icon: Lightning },
   { id: "research", label: "Research", icon: MagnifyingGlass },
+  { id: "decoder", label: "Decoder", icon: ShieldCheck },
 ];
 
 export default function Sidebar({ activeTab, setActiveTab }) {
