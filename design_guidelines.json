@@ -1,0 +1,91 @@
+{
+  "theme": "dark",
+  "archetype": "4 - Swiss & High-Contrast",
+  "mood": "Authoritative, Objective, Technical, Precise",
+  "colors": {
+    "background_primary": "#050505",
+    "background_secondary": "#0A0A0A",
+    "surface": "#121212",
+    "border": "#27272A",
+    "text_primary": "#FAFAFA",
+    "text_secondary": "#A1A1AA",
+    "accent_primary": "#FFFFFF",
+    "accent_primary_text": "#000000",
+    "accent_secondary": "#3B82F6",
+    "accent_secondary_text": "#FFFFFF",
+    "danger": "#EF4444",
+    "success": "#10B981"
+  },
+  "typography": {
+    "fonts": {
+      "heading": "Cabinet Grotesk",
+      "body": "IBM Plex Sans",
+      "mono": "JetBrains Mono"
+    },
+    "scale": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl tracking-tighter font-black",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl tracking-tight font-bold",
+      "h3": "text-xl sm:text-2xl tracking-tight font-medium",
+      "h4": "text-lg sm:text-xl font-medium",
+      "body": "text-base leading-relaxed",
+      "small": "text-sm",
+      "label": "text-xs uppercase tracking-[0.2em] font-medium"
+    }
+  },
+  "layout_and_spacing": {
+    "strategy": "Control Room Grid (Dense, Data-Correlation)",
+    "padding_scale": "p-1, p-2, p-4, p-6, p-8, p-12",
+    "gap_scale": "gap-4, gap-6",
+    "bento_grid": {
+      "base": "grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6",
+      "summary_widget": "col-span-1",
+      "primary_widget": "col-span-2 row-span-2 md:col-span-3",
+      "feed_widget": "col-span-1 row-span-2"
+    },
+    "alignment": "Optical alignment, left-aligned standard content, sharp edges."
+  },
+  "components": {
+    "cards": "Cardless or 1px sharp borders. 'border border-zinc-800 bg-[#0A0A0A]'. No soft shadows.",
+    "buttons": "Square or very slightly rounded (rounded-sm). High contrast background. Hover: text color changes explicitly. focus:ring-2 focus:ring-white.",
+    "inputs": "Flat, pure geometric shapes, 1px borders, subtle focus rings.",
+    "modals": "Crystal Glassmorphism: 'backdrop-blur-xl bg-black/60 border border-white/10 shadow-2xl'.",
+    "navigation": "Left sidebar for apps: Solid background 'bg-[#050505] border-r border-zinc-800'. Top Header: Sticky with Crystal Glassmorphism."
+  },
+  "motion": {
+    "hover": "-translate-y-0.5 transition-transform duration-200 ease-out",
+    "active": "scale-95 transition-transform",
+    "page_transition": "staggered fade up for grid items using framer-motion"
+  },
+  "assets": {
+    "icons_library": "@phosphor-icons/react",
+    "images": [
+      {
+        "category": "hero_background",
+        "url": "https://images.unsplash.com/photo-1694423583045-f9726b045365?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwzfHxhYnN0cmFjdCUyMGRhcmslMjBnZW9tZXRyaWMlMjBwYXR0ZXJuc3xlbnwwfHx8fDE3NzYyNzAyNTV8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Abstract dark geometric pattern, spiral for deep visual interest on AI launch pages."
+      },
+      {
+        "category": "card_texture",
+        "url": "https://images.unsplash.com/photo-1561212001-d400282c6144?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA3MDB8MHwxfHNlYXJjaHwxfHxhYnN0cmFjdCUyMGRhcmslMjBnZW9tZXRyaWMlMjBwYXR0ZXJuc3xlbnwwfHx8fDE3NzYyNzAyNTV8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Dark abstract feather/line texture for subtle backgrounds on generation active states."
+      },
+      {
+        "category": "accent_texture",
+        "url": "https://images.unsplash.com/photo-1771931169282-4ebc82b973b3?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NTYxOTJ8MHwxfHNlYXJjaHwyfHxjaW5lbWF0aWMlMjBuZW9uJTIwbGlnaHQlMjBtaW5pbWFsfGVufDB8fHx8MTc3NjI3MDI1NXww&ixlib=rb-4.1.0&q=85",
+        "description": "Cinematic minimal texture with blue/red hues to be used sparingly for 'AI Generating' visual states."
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "Strictly follow the Archetype 4 Swiss & High-Contrast rules. Minimal color, high contrast monochrome with stark white accents.",
+    "Use @phosphor-icons/react for all UI elements to maintain a technical, clean aesthetic.",
+    "Build a Control Room style dashboard. All layout items must snap to a tight grid.",
+    "Do not use generic Shadcn border radiuses (remove rounded-md, use rounded-none or rounded-sm).",
+    "For the AI Generation interface, use a 'Terminal' or 'Tracing Beam' aesthetic to denote complex processing.",
+    "Implement 'data-testid' on ALL interactive elements as per the rules.",
+    "For the Internet Research Tool, use JetBrains Mono for the search results metadata to give a developer-tool vibe.",
+    "For the Gallery viewer, implement an aggressive overlay (bg-black/80) to make the media the absolute hero, using glassmorphism for the controls.",
+    "Do NOT use 'Inter' font. Stick to Cabinet Grotesk for headings and IBM Plex Sans for body.",
+    "Install the required font families via Google Fonts or directly in the CSS."
+  ]
+}
